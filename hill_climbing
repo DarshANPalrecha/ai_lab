@@ -1,0 +1,36 @@
+import random
+
+def objective_function(x):
+    # Example parabola with a global maximum at x = 2 (value = 14)
+    return -(x ** 2) + 4 * x + 10
+
+def hill_climbing(bounds, step_size=0.1, max_iterations=1000):
+    # 1. Start at a random point within the given bounds
+    current_x = random.uniform(bounds[0], bounds[1])
+    current_val = objective_function(current_x)
+    
+    for _ in range(max_iterations):
+        # 2. Generate immediate neighbors (step left and step right)
+        neighbors = [current_x - step_size, current_x + step_size]
+        
+        # Keep neighbors within valid bounds
+        neighbors = [x for x in neighbors if bounds[0] <= x <= bounds[1]]
+        
+        # 3. Evaluate neighbors and pick the best one
+        best_neighbor = max(neighbors, key=objective_function)
+        best_val = objective_function(best_neighbor)
+        
+        # 4. If no neighbor is better, we have reached a peak (local or global)
+        if best_val <= current_val:
+            break
+            
+        # Move to the better neighbor
+        current_x, current_val = best_neighbor, best_val
+        
+    return current_x, current_val
+
+# --- Example Usage ---
+search_bounds = (-10, 10)
+best_x, max_value = hill_climbing(search_bounds)
+
+print(f"Peak found at x = {best_x:.4f} with value = {max_value:.4f}")
