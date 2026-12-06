@@ -1,0 +1,82 @@
+def is_variable(term):
+  """Variables are strings starting with a lowercase letter."""
+  return isinstance(term, str) and term[0].islower()
+
+
+def is_compound(term):
+  """Compound terms/predicates are tuples: ('Name', arg1, arg2, ...)."""
+  return isinstance(term, tuple) and len(term) > 1
+
+
+def occurs_check(var, expr, theta):
+  """Prevents infinite loops by checking if 'var' appears anywhere inside 'expr'."""
+  if var == expr:
+    return True
+  elif is_variable(expr) and expr in theta:
+    return occurs_check(var, theta[expr], theta)
+  elif is_compound(expr):
+    return any(occurs_check(var, arg, theta) for arg in expr[1:])
+  return False
+
+
+def unify_var(var, x, theta):
+  """Handles unifying a variable with an expression."""
+  if var in theta:
+    return unify(theta[var], x, theta)
+  elif is_variable(x) and x in theta:
+    return unify(var, theta[x], theta)
+  elif occurs_check(var, x, theta):
+    return None  # Failure: infinite recursion detected
+  else:
+    theta[var] = x
+    return theta
+
+
+def unify(x, y, theta=None):
+  """Main recursive unification function.
+
+  Returns a substitution dictionary (MGU) or None if unification fails.
+  """
+  if theta is None:
+    theta = {}
+
+  if theta is None:
+    return None
+  elif x == y:
+    return theta
+  elif is_variable(x):
+    return unify_var(x, y, theta)
+  elif is_variable(y):
+    return unify_var(y, x, theta)
+  elif is_compound(x) and is_compound(y):
+    # Predicate/function names and argument counts must match
+    if x[0] != y[0] or len(x) != len(y):
+      return None
+    # Recursively unify each argument pair
+    for arg_x, arg_y in zip(x[1:], y[1:]):
+      theta = unify(arg_x, arg_y, theta)
+      if theta is None:
+        return None
+    return theta
+  else:
+    return None  # Mismatch between distinct constants or types
+
+
+# --- Example Usage ---
+
+# 1. Standard Unification: Knows(John, x) and Knows(y, Mother(y))
+expr1 = ("Knows", "John", "x")
+expr2 = ("Knows", "y", ("Mother", "y"))
+
+mgu = unify(expr1, expr2)
+print("Example 1 MGU:", mgu)
+
+# 2. Failed Unification (Constant Mismatch): Knows(John, x) and Knows(Bob, x)
+expr3 = ("Knows", "John", "x")
+expr4 = ("Knows", "Bob", "x")
+print("Example 2 MGU:", unify(expr3, expr4))
+
+# 3. Failed Unification (Occurs Check): P(x) and P(F(x))
+expr5 = ("P", "x")
+expr6 = ("P", ("F", "x"))
+print("Example 3 MGU (Occurs Check):", unify(expr5, expr6))
